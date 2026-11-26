@@ -15,11 +15,13 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import tn.esprit.autoloc.service.IReservationService;
 import tn.esprit.autoloc.web.dto.ReservationRequest;
-import tn.esprit.autoloc.web.dto.ReservationResponse;
+import tn.esprit.autoloc.web.dto.ReservationResponseDTO;
+import tn.esprit.autoloc.web.dto.ReservationWithContratRequestDTO;
 
 import java.util.List;
 
@@ -34,7 +36,7 @@ public class ReservationController {
     @Operation(summary = "Lister les reservations")
     @ApiResponse(responseCode = "200", description = "Liste des reservations")
     @GetMapping
-    public List<ReservationResponse> findAll() {
+    public List<ReservationResponseDTO> findAll() {
         return reservationService.findAll();
     }
 
@@ -44,7 +46,7 @@ public class ReservationController {
             @ApiResponse(responseCode = "404", description = "Réservation introuvable")
     })
     @GetMapping("/{id}")
-    public ReservationResponse findById(@Parameter(description = "Identifiant du réservation") @PathVariable Long id) {
+    public ReservationResponseDTO findById(@Parameter(description = "Identifiant du réservation") @PathVariable Long id) {
         return reservationService.findById(id);
     }
 
@@ -56,7 +58,7 @@ public class ReservationController {
     })
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public ReservationResponse create(@Valid @RequestBody ReservationRequest request) {
+    public ReservationResponseDTO create(@Valid @RequestBody ReservationRequest request) {
         return reservationService.create(request);
     }
 
@@ -67,7 +69,7 @@ public class ReservationController {
             @ApiResponse(responseCode = "404", description = "Réservation introuvable, ou ressource liée introuvable")
     })
     @PutMapping("/{id}")
-    public ReservationResponse update(@Parameter(description = "Identifiant du réservation") @PathVariable Long id,
+    public ReservationResponseDTO update(@Parameter(description = "Identifiant du réservation") @PathVariable Long id,
                          @Valid @RequestBody ReservationRequest request) {
         return reservationService.update(id, request);
     }
@@ -82,5 +84,34 @@ public class ReservationController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteById(@Parameter(description = "Identifiant du réservation") @PathVariable Long id) {
         reservationService.deleteById(id);
+    }
+
+    @Operation(summary = "Affecter une réservation à un client",
+            description = "Le client est recherché par nom et prénom.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Réservation affectée au client"),
+            @ApiResponse(responseCode = "400", description = "Plusieurs clients portent ce nom et ce prénom"),
+            @ApiResponse(responseCode = "404", description = "Réservation ou client introuvable")
+    })
+    @PutMapping("/{idReservation}/client")
+    public ReservationResponseDTO affecterReservationAClient(
+            @Parameter(description = "Identifiant de la réservation") @PathVariable Long idReservation,
+            @Parameter(description = "Nom du client") @RequestParam String nom,
+            @Parameter(description = "Prénom du client") @RequestParam String prenom) {
+        return reservationService.affecterReservationAClient(idReservation, nom, prenom);
+    }
+
+    @Operation(summary = "Créer une réservation et son contrat",
+            description = "La réservation et le contrat (avec ses paiements éventuels) sont créés dans la même transaction.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "201", description = "Réservation et contrat créés"),
+            @ApiResponse(responseCode = "400", description = "Données invalides"),
+            @ApiResponse(responseCode = "404", description = "Client ou véhicule introuvable")
+    })
+    @PostMapping("/avec-contrat")
+    @ResponseStatus(HttpStatus.CREATED)
+    public ReservationResponseDTO creerReservationEtContratAssocie(
+            @Valid @RequestBody ReservationWithContratRequestDTO requestDTO) {
+        return reservationService.creerReservationEtContratAssocie(requestDTO);
     }
 }

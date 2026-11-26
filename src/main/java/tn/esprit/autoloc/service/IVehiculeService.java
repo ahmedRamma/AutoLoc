@@ -2,21 +2,25 @@ package tn.esprit.autoloc.service;
 
 import tn.esprit.autoloc.web.dto.VehiculeDuplicationRequest;
 import tn.esprit.autoloc.web.dto.VehiculeRequest;
-import tn.esprit.autoloc.web.dto.VehiculeResponse;
+import tn.esprit.autoloc.web.dto.VehiculeDTO;
 
 import java.util.List;
 
 public interface IVehiculeService {
 
-    VehiculeResponse create(VehiculeRequest request);
+    VehiculeDTO create(VehiculeRequest request);
 
-    VehiculeResponse findById(Long id);
+    VehiculeDTO findById(Long id);
 
-    List<VehiculeResponse> findAll();
+    List<VehiculeDTO> findAll();
 
-    VehiculeResponse update(Long id, VehiculeRequest request);
+    VehiculeDTO update(Long id, VehiculeRequest request);
 
     void deleteById(Long id);
 
-    VehiculeResponse dupliquer(Long id, VehiculeDuplicationRequest request);
+    VehiculeDTO dupliquer(Long id, VehiculeDuplicationRequest request);
+
+    VehiculeDTO affecterVehiculeAEquipement(Long idVehicule, Long idEquipement);
+
+    VehiculeDTO affecterMaintenanceAvehicule(String description, String immatriculation);
 }

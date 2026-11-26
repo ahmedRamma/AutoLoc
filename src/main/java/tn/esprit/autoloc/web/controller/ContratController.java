@@ -7,6 +7,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -15,14 +16,16 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import tn.esprit.autoloc.service.IContratService;
 import tn.esprit.autoloc.web.dto.ContratRequest;
-import tn.esprit.autoloc.web.dto.ContratResponse;
+import tn.esprit.autoloc.web.dto.ContratDTO;
 import tn.esprit.autoloc.web.dto.ContratUpdateRequest;
 import tn.esprit.autoloc.web.dto.PaiementRequest;
 
+import java.time.LocalDate;
 import java.util.List;
 
 @Tag(name = "Contrats", description = "Gestion des contrats")
@@ -36,7 +39,7 @@ public class ContratController {
     @Operation(summary = "Lister les contrats")
     @ApiResponse(responseCode = "200", description = "Liste des contrats")
     @GetMapping
-    public List<ContratResponse> findAll() {
+    public List<ContratDTO> findAll() {
         return contratService.findAll();
     }
 
@@ -46,7 +49,7 @@ public class ContratController {
             @ApiResponse(responseCode = "404", description = "Contrat introuvable")
     })
     @GetMapping("/{id}")
-    public ContratResponse findById(@Parameter(description = "Identifiant du contrat") @PathVariable Long id) {
+    public ContratDTO findById(@Parameter(description = "Identifiant du contrat") @PathVariable Long id) {
         return contratService.findById(id);
     }
 
@@ -58,7 +61,7 @@ public class ContratController {
     })
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public ContratResponse create(@Valid @RequestBody ContratRequest request) {
+    public ContratDTO create(@Valid @RequestBody ContratRequest request) {
         return contratService.create(request);
     }
 
@@ -69,7 +72,7 @@ public class ContratController {
             @ApiResponse(responseCode = "404", description = "Contrat introuvable, ou ressource liée introuvable")
     })
     @PutMapping("/{id}")
-    public ContratResponse update(@Parameter(description = "Identifiant du contrat") @PathVariable Long id,
+    public ContratDTO update(@Parameter(description = "Identifiant du contrat") @PathVariable Long id,
                          @Valid @RequestBody ContratUpdateRequest request) {
         return contratService.update(id, request);
     }
@@ -94,7 +97,7 @@ public class ContratController {
     })
     @PostMapping("/{idContrat}/paiements")
     @ResponseStatus(HttpStatus.CREATED)
-    public ContratResponse addPaiement(@Parameter(description = "Identifiant du contrat") @PathVariable Long idContrat,
+    public ContratDTO addPaiement(@Parameter(description = "Identifiant du contrat") @PathVariable Long idContrat,
                                        @Valid @RequestBody PaiementRequest request) {
         return contratService.addPaiement(idContrat, request);
     }
@@ -106,8 +109,27 @@ public class ContratController {
             @ApiResponse(responseCode = "404", description = "Contrat ou paiement introuvable")
     })
     @DeleteMapping("/{idContrat}/paiements/{idPaiement}")
-    public ContratResponse removePaiement(@Parameter(description = "Identifiant du contrat") @PathVariable Long idContrat,
+    public ContratDTO removePaiement(@Parameter(description = "Identifiant du contrat") @PathVariable Long idContrat,
                                           @Parameter(description = "Identifiant du paiement") @PathVariable Long idPaiement) {
         return contratService.removePaiement(idContrat, idPaiement);
+    }
+
+    @Operation(summary = "Affecter un contrat à une réservation",
+            description = "Le contrat est recherché par sa date de signature, la réservation par ses dates de début et de fin "
+                    + "(format AAAA-MM-JJ).")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Contrat affecté à la réservation"),
+            @ApiResponse(responseCode = "400", description = "Critère ambigu, date invalide, ou réservation déjà liée à un autre contrat"),
+            @ApiResponse(responseCode = "404", description = "Contrat ou réservation introuvable")
+    })
+    @PutMapping("/reservation")
+    public ContratDTO affecterContratAReservation(
+            @Parameter(description = "Date de signature du contrat") @RequestParam
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateSignature,
+            @Parameter(description = "Date de début de la réservation") @RequestParam
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateDebut,
+            @Parameter(description = "Date de fin de la réservation") @RequestParam
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateFin) {
+        return contratService.affecterContratAReservation(dateSignature, dateDebut, dateFin);
     }
 }

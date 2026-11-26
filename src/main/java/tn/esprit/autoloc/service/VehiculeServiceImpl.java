@@ -5,14 +5,16 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tn.esprit.autoloc.domain.Agence;
 import tn.esprit.autoloc.domain.Equipement;
+import tn.esprit.autoloc.domain.Maintenance;
 import tn.esprit.autoloc.domain.Vehicule;
 import tn.esprit.autoloc.exception.ResourceNotFoundException;
 import tn.esprit.autoloc.repository.IAgenceRepository;
 import tn.esprit.autoloc.repository.IEquipementRepository;
+import tn.esprit.autoloc.repository.IMaintenanceRepository;
 import tn.esprit.autoloc.repository.IVehiculeRepository;
 import tn.esprit.autoloc.web.dto.VehiculeDuplicationRequest;
 import tn.esprit.autoloc.web.dto.VehiculeRequest;
-import tn.esprit.autoloc.web.dto.VehiculeResponse;
+import tn.esprit.autoloc.web.dto.VehiculeDTO;
 import tn.esprit.autoloc.web.mapper.VehiculeMapper;
 
 import java.util.HashSet;
@@ -28,11 +30,12 @@ public class VehiculeServiceImpl implements IVehiculeService {
     private final IVehiculeRepository vehiculeRepository;
     private final IAgenceRepository agenceRepository;
     private final IEquipementRepository equipementRepository;
+    private final IMaintenanceRepository maintenanceRepository;
     private final VehiculeMapper vehiculeMapper;
 
     @Override
     @Transactional
-    public VehiculeResponse create(VehiculeRequest request) {
+    public VehiculeDTO create(VehiculeRequest request) {
         Vehicule vehicule = vehiculeMapper.toEntity(request);
         vehicule.setAgence(findAgence(request.idAgence()));
         vehicule.setEquipements(findEquipements(request.idEquipements()));
@@ -41,13 +44,13 @@ public class VehiculeServiceImpl implements IVehiculeService {
 
     @Override
     @Transactional(readOnly = true)
-    public VehiculeResponse findById(Long id) {
+    public VehiculeDTO findById(Long id) {
         return vehiculeMapper.toResponse(findOrThrow(id));
     }
 
     @Override
     @Transactional(readOnly = true)
-    public List<VehiculeResponse> findAll() {
+    public List<VehiculeDTO> findAll() {
         return vehiculeRepository.findAll().stream()
                 .map(vehiculeMapper::toResponse)
                 .toList();
@@ -55,7 +58,7 @@ public class VehiculeServiceImpl implements IVehiculeService {
 
     @Override
     @Transactional
-    public VehiculeResponse update(Long id, VehiculeRequest request) {
+    public VehiculeDTO update(Long id, VehiculeRequest request) {
         Vehicule vehicule = findOrThrow(id);
         vehiculeMapper.updateEntity(request, vehicule);
         vehicule.setAgence(findAgence(request.idAgence()));
@@ -78,11 +81,36 @@ public class VehiculeServiceImpl implements IVehiculeService {
      */
     @Override
     @Transactional
-    public VehiculeResponse dupliquer(Long id, VehiculeDuplicationRequest request) {
+    public VehiculeDTO dupliquer(Long id, VehiculeDuplicationRequest request) {
         Vehicule modele = findOrThrow(id);
         Vehicule copie = modele.copier();
         copie.setImmatriculation(request.immatriculation());
         return vehiculeMapper.toResponse(vehiculeRepository.save(copie));
+    }
+
+    /**
+     * Vehicule est le côté propriétaire du @ManyToMany : l'ajout dans son ensemble suffit à remplir vehicule_equipement.
+     */
+    @Override
+    @Transactional
+    public VehiculeDTO affecterVehiculeAEquipement(Long idVehicule, Long idEquipement) {
+        Vehicule vehicule = findOrThrow(idVehicule);
+        Equipement equipement = equipementRepository.findById(idEquipement)
+                .orElseThrow(() -> new ResourceNotFoundException("Equipement", idEquipement));
+        vehicule.getEquipements().add(equipement);
+        return vehiculeMapper.toResponse(vehiculeRepository.save(vehicule));
+    }
+
+    @Override
+    @Transactional
+    public VehiculeDTO affecterMaintenanceAvehicule(String description, String immatriculation) {
+        Vehicule vehicule = vehiculeRepository.findByImmatriculation(immatriculation)
+                .orElseThrow(() -> new ResourceNotFoundException(RESSOURCE, "l'immatriculation " + immatriculation));
+        Maintenance maintenance = ResultatUnique.exiger(maintenanceRepository.findByDescription(description),
+                "Maintenance", "la description " + description);
+        maintenance.setVehicule(vehicule);
+        maintenanceRepository.save(maintenance);
+        return vehiculeMapper.toResponse(vehicule);
     }
 
     private Set<Equipement> findEquipements(Set<Long> idEquipements) {

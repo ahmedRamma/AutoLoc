@@ -5,7 +5,7 @@ import org.springframework.stereotype.Component;
 import tn.esprit.autoloc.domain.Vehicule;
 import tn.esprit.autoloc.web.dto.EquipementResponse;
 import tn.esprit.autoloc.web.dto.VehiculeRequest;
-import tn.esprit.autoloc.web.dto.VehiculeResponse;
+import tn.esprit.autoloc.web.dto.VehiculeDTO;
 
 import java.util.Comparator;
 import java.util.List;
@@ -34,12 +34,12 @@ public class VehiculeMapper {
         vehicule.setStatut(request.statut());
     }
 
-    public VehiculeResponse toResponse(Vehicule vehicule) {
+    public VehiculeDTO toResponse(Vehicule vehicule) {
         List<EquipementResponse> equipements = vehicule.getEquipements().stream()
                 .map(equipementMapper::toResponse)
                 .sorted(Comparator.comparing(EquipementResponse::idEquipement))
                 .toList();
-        return new VehiculeResponse(vehicule.getIdVehicule(), vehicule.getImmatriculation(), vehicule.getMarque(),
+        return new VehiculeDTO(vehicule.getIdVehicule(), vehicule.getImmatriculation(), vehicule.getMarque(),
                 vehicule.getModele(), vehicule.getCategorie(), vehicule.getTarifJournalier(), vehicule.getStatut(),
                 vehicule.getAgence().getIdAgence(), vehicule.getAgence().getNom(), equipements);
     }

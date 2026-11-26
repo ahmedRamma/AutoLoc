@@ -5,16 +5,18 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tn.esprit.autoloc.domain.Contrat;
 import tn.esprit.autoloc.domain.Paiement;
+import tn.esprit.autoloc.domain.Reservation;
 import tn.esprit.autoloc.exception.ResourceNotFoundException;
 import tn.esprit.autoloc.repository.IContratRepository;
 import tn.esprit.autoloc.repository.IReservationRepository;
 import tn.esprit.autoloc.web.dto.ContratRequest;
-import tn.esprit.autoloc.web.dto.ContratResponse;
+import tn.esprit.autoloc.web.dto.ContratDTO;
 import tn.esprit.autoloc.web.dto.ContratUpdateRequest;
 import tn.esprit.autoloc.web.dto.PaiementRequest;
 import tn.esprit.autoloc.web.mapper.ContratMapper;
 import tn.esprit.autoloc.web.mapper.PaiementMapper;
 
+import java.time.LocalDate;
 import java.util.List;
 
 /**
@@ -34,7 +36,7 @@ public class ContratServiceImpl implements IContratService {
 
     @Override
     @Transactional
-    public ContratResponse create(ContratRequest request) {
+    public ContratDTO create(ContratRequest request) {
         Contrat contrat = contratMapper.toEntity(request);
         contrat.setReservation(reservationRepository.findById(request.idReservation())
                 .orElseThrow(() -> new ResourceNotFoundException("Reservation", request.idReservation())));
@@ -44,13 +46,13 @@ public class ContratServiceImpl implements IContratService {
 
     @Override
     @Transactional(readOnly = true)
-    public ContratResponse findById(Long id) {
+    public ContratDTO findById(Long id) {
         return contratMapper.toResponse(findOrThrow(id));
     }
 
     @Override
     @Transactional(readOnly = true)
-    public List<ContratResponse> findAll() {
+    public List<ContratDTO> findAll() {
         return contratRepository.findAll().stream()
                 .map(contratMapper::toResponse)
                 .toList();
@@ -58,7 +60,7 @@ public class ContratServiceImpl implements IContratService {
 
     @Override
     @Transactional
-    public ContratResponse update(Long id, ContratUpdateRequest request) {
+    public ContratDTO update(Long id, ContratUpdateRequest request) {
         Contrat contrat = findOrThrow(id);
         // ni la réservation, ni la collection de paiements ne sont modifiées ici
         contratMapper.updateEntity(request, contrat);
@@ -77,7 +79,7 @@ public class ContratServiceImpl implements IContratService {
 
     @Override
     @Transactional
-    public ContratResponse addPaiement(Long idContrat, PaiementRequest request) {
+    public ContratDTO addPaiement(Long idContrat, PaiementRequest request) {
         Contrat contrat = findOrThrow(idContrat);
         Paiement paiement = paiementMapper.toEntity(request);
         paiement.setContrat(contrat);
@@ -89,7 +91,7 @@ public class ContratServiceImpl implements IContratService {
 
     @Override
     @Transactional
-    public ContratResponse removePaiement(Long idContrat, Long idPaiement) {
+    public ContratDTO removePaiement(Long idContrat, Long idPaiement) {
         Contrat contrat = findOrThrow(idContrat);
         boolean retire = contrat.getPaiements()
                 .removeIf(paiement -> idPaiement.equals(paiement.getIdPaiement()));
@@ -99,6 +101,26 @@ public class ContratServiceImpl implements IContratService {
         // orphanRemoval = true : le paiement retiré de la liste est supprimé en base
         contratRepository.flush();
         return contratMapper.toResponse(contrat);
+    }
+
+    /**
+     * Contrat est le côté propriétaire du @OneToOne (id_reservation unique) :
+     * une réservation déjà liée à un autre contrat est refusée.
+     */
+    @Override
+    @Transactional
+    public ContratDTO affecterContratAReservation(LocalDate dateSignature, LocalDate dateDebut, LocalDate dateFin) {
+        Contrat contrat = ResultatUnique.exiger(contratRepository.findByDateSignature(dateSignature),
+                RESSOURCE, "la date de signature " + dateSignature);
+        Reservation reservation = ResultatUnique.exiger(reservationRepository.findByDateDebutAndDateFin(dateDebut, dateFin),
+                "Reservation", "la période du " + dateDebut + " au " + dateFin);
+        Contrat contratActuel = reservation.getContrat();
+        if (contratActuel != null && !contratActuel.getIdContrat().equals(contrat.getIdContrat())) {
+            throw new IllegalArgumentException("La réservation " + reservation.getIdReservation()
+                    + " est déjà liée au contrat " + contratActuel.getIdContrat());
+        }
+        contrat.setReservation(reservation);
+        return contratMapper.toResponse(contratRepository.save(contrat));
     }
 
     private Contrat findOrThrow(Long id) {

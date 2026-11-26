@@ -19,7 +19,7 @@ Postman / Swagger ──JSON──▶ Controller ──Request DTO──▶ Serv
 
 | Avant (entités exposées) | Après (DTO) |
 |---|---|
-| `GET /reservations` renvoyait la réservation + tout le client + tout le véhicule + toute l'agence du véhicule. | `ReservationResponse` à plat : `idClient`, `nomClient`, `idVehicule`, `immatriculation`. |
+| `GET /reservations` renvoyait la réservation + tout le client + tout le véhicule + toute l'agence du véhicule. | `ReservationResponseDTO` à plat : `idClient`, `nomClient`, `idVehicule`, `immatriculation`. |
 | Corps imbriqués : `"agence": {"idAgence": 1}`. | Identifiant simple : `"idAgence": 1` ; agence inexistante → **404** clair (avant : erreur SQL). |
 | Le client pouvait envoyer `idVehicule`, `reservations`… (Sonar `java:S4684`, *mass assignment*). | Le `Request` ne contient que les champs autorisés : l'identifiant ne peut plus être imposé. |
 | Annotations Jackson provisoires et `open-in-view=true` pour éviter boucles et `LazyInitializationException`. | Aucune boucle possible : les DTO ne se référencent pas entre eux. |

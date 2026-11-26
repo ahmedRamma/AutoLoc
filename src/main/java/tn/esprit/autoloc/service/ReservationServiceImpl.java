@@ -4,15 +4,19 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tn.esprit.autoloc.domain.Client;
+import tn.esprit.autoloc.domain.Contrat;
 import tn.esprit.autoloc.domain.Reservation;
 import tn.esprit.autoloc.domain.StatutReservation;
 import tn.esprit.autoloc.domain.Vehicule;
 import tn.esprit.autoloc.exception.ResourceNotFoundException;
 import tn.esprit.autoloc.repository.IClientRepository;
+import tn.esprit.autoloc.repository.IContratRepository;
 import tn.esprit.autoloc.repository.IReservationRepository;
 import tn.esprit.autoloc.repository.IVehiculeRepository;
 import tn.esprit.autoloc.web.dto.ReservationRequest;
-import tn.esprit.autoloc.web.dto.ReservationResponse;
+import tn.esprit.autoloc.web.dto.ReservationResponseDTO;
+import tn.esprit.autoloc.web.dto.ReservationWithContratRequestDTO;
+import tn.esprit.autoloc.web.mapper.ContratMapper;
 import tn.esprit.autoloc.web.mapper.ReservationMapper;
 
 import java.util.List;
@@ -26,32 +30,25 @@ public class ReservationServiceImpl implements IReservationService {
     private final IReservationRepository reservationRepository;
     private final IClientRepository clientRepository;
     private final IVehiculeRepository vehiculeRepository;
+    private final IContratRepository contratRepository;
     private final ReservationMapper reservationMapper;
+    private final ContratMapper contratMapper;
 
     @Override
     @Transactional
-    public ReservationResponse create(ReservationRequest request) {
-        if (request.dateFin() != null && request.dateFin().isBefore(request.dateDebut())) {
-            throw new IllegalArgumentException("La date de fin de la réservation ne peut pas être antérieure à la date de début");
-        }
-        Reservation reservation = reservationMapper.toEntity(request);
-        reservation.setClient(findClient(request.idClient()));
-        reservation.setVehicule(findVehicule(request.idVehicule()));
-        if (reservation.getStatut() == null) {
-            reservation.setStatut(StatutReservation.EN_ATTENTE);
-        }
-        return reservationMapper.toResponse(reservationRepository.save(reservation));
+    public ReservationResponseDTO create(ReservationRequest request) {
+        return reservationMapper.toResponse(enregistrer(request));
     }
 
     @Override
     @Transactional(readOnly = true)
-    public ReservationResponse findById(Long id) {
+    public ReservationResponseDTO findById(Long id) {
         return reservationMapper.toResponse(findOrThrow(id));
     }
 
     @Override
     @Transactional(readOnly = true)
-    public List<ReservationResponse> findAll() {
+    public List<ReservationResponseDTO> findAll() {
         return reservationRepository.findAll().stream()
                 .map(reservationMapper::toResponse)
                 .toList();
@@ -59,7 +56,7 @@ public class ReservationServiceImpl implements IReservationService {
 
     @Override
     @Transactional
-    public ReservationResponse update(Long id, ReservationRequest request) {
+    public ReservationResponseDTO update(Long id, ReservationRequest request) {
         if (request.dateFin() != null && request.dateFin().isBefore(request.dateDebut())) {
             throw new IllegalArgumentException("La date de fin de la réservation ne peut pas être antérieure à la date de début");
         }
@@ -80,6 +77,43 @@ public class ReservationServiceImpl implements IReservationService {
             throw new ResourceNotFoundException(RESSOURCE, id);
         }
         reservationRepository.deleteById(id);
+    }
+
+    @Override
+    @Transactional
+    public ReservationResponseDTO affecterReservationAClient(Long idReservation, String nom, String prenom) {
+        Reservation reservation = findOrThrow(idReservation);
+        Client client = ResultatUnique.exiger(clientRepository.findByNomAndPrenom(nom, prenom),
+                "Client", "nom = " + nom + ", prénom = " + prenom);
+        reservation.setClient(client);
+        return reservationMapper.toResponse(reservationRepository.save(reservation));
+    }
+
+    /**
+     * Une seule transaction : si le contrat est refusé, la réservation n'est pas enregistrée non plus.
+     */
+    @Override
+    @Transactional
+    public ReservationResponseDTO creerReservationEtContratAssocie(ReservationWithContratRequestDTO requestDTO) {
+        Reservation reservation = enregistrer(requestDTO.toReservationRequest());
+        Contrat contrat = contratMapper.toEntity(requestDTO.toContratRequest(reservation.getIdReservation()));
+        contrat.setReservation(reservation);
+        // cascade PERSIST : les paiements du contrat sont enregistrés avec lui
+        reservation.setContrat(contratRepository.save(contrat));
+        return reservationMapper.toResponse(reservation);
+    }
+
+    private Reservation enregistrer(ReservationRequest request) {
+        if (request.dateFin() != null && request.dateFin().isBefore(request.dateDebut())) {
+            throw new IllegalArgumentException("La date de fin de la réservation ne peut pas être antérieure à la date de début");
+        }
+        Reservation reservation = reservationMapper.toEntity(request);
+        reservation.setClient(findClient(request.idClient()));
+        reservation.setVehicule(findVehicule(request.idVehicule()));
+        if (reservation.getStatut() == null) {
+            reservation.setStatut(StatutReservation.EN_ATTENTE);
+        }
+        return reservationRepository.save(reservation);
     }
 
     private Reservation findOrThrow(Long id) {

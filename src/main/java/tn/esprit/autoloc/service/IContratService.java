@@ -1,25 +1,28 @@
 package tn.esprit.autoloc.service;
 
 import tn.esprit.autoloc.web.dto.ContratRequest;
-import tn.esprit.autoloc.web.dto.ContratResponse;
+import tn.esprit.autoloc.web.dto.ContratDTO;
 import tn.esprit.autoloc.web.dto.ContratUpdateRequest;
 import tn.esprit.autoloc.web.dto.PaiementRequest;
 
+import java.time.LocalDate;
 import java.util.List;
 
 public interface IContratService {
 
-    ContratResponse create(ContratRequest request);
+    ContratDTO create(ContratRequest request);
 
-    ContratResponse findById(Long id);
+    ContratDTO findById(Long id);
 
-    List<ContratResponse> findAll();
+    List<ContratDTO> findAll();
 
-    ContratResponse update(Long id, ContratUpdateRequest request);
+    ContratDTO update(Long id, ContratUpdateRequest request);
 
     void deleteById(Long id);
 
-    ContratResponse addPaiement(Long idContrat, PaiementRequest request);
+    ContratDTO addPaiement(Long idContrat, PaiementRequest request);
 
-    ContratResponse removePaiement(Long idContrat, Long idPaiement);
+    ContratDTO removePaiement(Long idContrat, Long idPaiement);
+
+    ContratDTO affecterContratAReservation(LocalDate dateSignature, LocalDate dateDebut, LocalDate dateFin);
 }

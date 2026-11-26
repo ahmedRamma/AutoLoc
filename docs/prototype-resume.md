@@ -74,7 +74,7 @@ public class Vehicule implements Prototype<Vehicule> {
 ```java
 @Override
 @Transactional
-public VehiculeResponse dupliquer(Long id, VehiculeDuplicationRequest request) {
+public VehiculeDTO dupliquer(Long id, VehiculeDuplicationRequest request) {
     Vehicule modele = findOrThrow(id);           // 1. le prototype (404 s'il n'existe pas)
     Vehicule copie = modele.copier();            // 2. le prototype se copie lui-même
     copie.setImmatriculation(request.immatriculation()); // 3. seule donnée qui change
@@ -88,7 +88,7 @@ public VehiculeResponse dupliquer(Long id, VehiculeDuplicationRequest request) {
 @Operation(summary = "Dupliquer un véhicule (patron Prototype)")
 @PostMapping("/{id}/duplication")
 @ResponseStatus(HttpStatus.CREATED)
-public VehiculeResponse dupliquer(@PathVariable Long id,
+public VehiculeDTO dupliquer(@PathVariable Long id,
                                   @Valid @RequestBody VehiculeDuplicationRequest request) {
     return vehiculeService.dupliquer(id, request);
 }
@@ -120,7 +120,7 @@ public record VehiculeDuplicationRequest(
    │                       │                     │◀──────────────────── copie ────────│   équipements         │
    │                       │                     │ copie.setImmatriculation("200 TU 1234")                    │
    │                       │                     │ save(copie) ─────────────────────────────── INSERT ───────▶│
-   │◀──── 201 Created ─────│◀── VehiculeResponse │                     (nouvel id, même modèle)               │
+   │◀──── 201 Created ─────│◀── VehiculeDTO │                     (nouvel id, même modèle)               │
 ```
 
 ```

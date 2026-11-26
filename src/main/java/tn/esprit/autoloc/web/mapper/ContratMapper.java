@@ -5,7 +5,7 @@ import org.springframework.stereotype.Component;
 import tn.esprit.autoloc.domain.Contrat;
 import tn.esprit.autoloc.domain.Paiement;
 import tn.esprit.autoloc.web.dto.ContratRequest;
-import tn.esprit.autoloc.web.dto.ContratResponse;
+import tn.esprit.autoloc.web.dto.ContratDTO;
 import tn.esprit.autoloc.web.dto.ContratUpdateRequest;
 import tn.esprit.autoloc.web.dto.PaiementResponse;
 
@@ -41,11 +41,11 @@ public class ContratMapper {
         contrat.setValide(request.valide());
     }
 
-    public ContratResponse toResponse(Contrat contrat) {
+    public ContratDTO toResponse(Contrat contrat) {
         List<PaiementResponse> paiements = contrat.getPaiements().stream()
                 .map(paiementMapper::toResponse)
                 .toList();
-        return new ContratResponse(contrat.getIdContrat(), contrat.getDateSignature(), contrat.getMontantTotal(),
+        return new ContratDTO(contrat.getIdContrat(), contrat.getDateSignature(), contrat.getMontantTotal(),
                 contrat.isValide(), contrat.getReservation().getIdReservation(), paiements);
     }
 }
