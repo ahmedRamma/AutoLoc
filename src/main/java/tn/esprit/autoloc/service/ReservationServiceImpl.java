@@ -19,6 +19,7 @@ import tn.esprit.autoloc.web.dto.ReservationWithContratRequestDTO;
 import tn.esprit.autoloc.web.mapper.ContratMapper;
 import tn.esprit.autoloc.web.mapper.ReservationMapper;
 
+import java.time.LocalDate;
 import java.util.List;
 
 @Service
@@ -101,6 +102,20 @@ public class ReservationServiceImpl implements IReservationService {
         // cascade PERSIST : les paiements du contrat sont enregistrés avec lui
         reservation.setContrat(contratRepository.save(contrat));
         return reservationMapper.toResponse(reservation);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ReservationResponseDTO> findReservationsClientVehicule(Long idClient, Long idVehicule,
+                                                                       LocalDate dateMin, LocalDate dateMax) {
+        if (dateMax.isBefore(dateMin)) {
+            throw new IllegalArgumentException("La date maximale ne peut pas être antérieure à la date minimale");
+        }
+        return reservationRepository
+                .findByClientIdClientAndVehiculeIdVehiculeAndDateFinBetweenOrderByDateFinDesc(
+                        idClient, idVehicule, dateMin, dateMax).stream()
+                .map(reservationMapper::toResponse)
+                .toList();
     }
 
     private Reservation enregistrer(ReservationRequest request) {

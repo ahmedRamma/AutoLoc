@@ -132,4 +132,30 @@ public class ContratController {
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateFin) {
         return contratService.affecterContratAReservation(dateSignature, dateDebut, dateFin);
     }
+
+    @Operation(summary = "Contrats d'un client",
+            description = "Requête keyword : findByReservationClientNomAndReservationClientPrenom.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Contrats du client (liste vide si aucun)"),
+            @ApiResponse(responseCode = "400", description = "Nom ou prénom manquant")
+    })
+    @GetMapping("/client")
+    public List<ContratDTO> findContratsClient(
+            @Parameter(description = "Nom du client") @RequestParam String nom,
+            @Parameter(description = "Prénom du client") @RequestParam String prenom) {
+        return contratService.findContratsClient(nom, prenom);
+    }
+
+    @Operation(summary = "Contrats arrivant à échéance sous N heures",
+            description = "Requête JPQL : contrats dont la réservation (ni annulée, ni terminée) se termine entre "
+                    + "aujourd'hui et le jour atteint dans N heures, de l'échéance la plus proche à la plus lointaine.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Contrats arrivant à échéance"),
+            @ApiResponse(responseCode = "400", description = "Nombre d'heures manquant, invalide ou non positif")
+    })
+    @GetMapping("/echeance")
+    public List<ContratDTO> findContratsArrivantAEcheance(
+            @Parameter(description = "Nombre d'heures (N > 0)", example = "48") @RequestParam long heures) {
+        return contratService.findContratsArrivantAEcheance(heures);
+    }
 }

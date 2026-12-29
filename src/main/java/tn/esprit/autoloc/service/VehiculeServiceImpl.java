@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tn.esprit.autoloc.domain.Agence;
+import tn.esprit.autoloc.domain.CategorieVehicule;
 import tn.esprit.autoloc.domain.Equipement;
 import tn.esprit.autoloc.domain.Maintenance;
 import tn.esprit.autoloc.domain.Vehicule;
@@ -17,6 +18,7 @@ import tn.esprit.autoloc.web.dto.VehiculeRequest;
 import tn.esprit.autoloc.web.dto.VehiculeDTO;
 import tn.esprit.autoloc.web.mapper.VehiculeMapper;
 
+import java.time.LocalDate;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -111,6 +113,18 @@ public class VehiculeServiceImpl implements IVehiculeService {
         maintenance.setVehicule(vehicule);
         maintenanceRepository.save(maintenance);
         return vehiculeMapper.toResponse(vehicule);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<VehiculeDTO> findVehiculesDisponibles(String ville, CategorieVehicule categorie,
+                                                      LocalDate dateDebut, LocalDate dateFin) {
+        if (dateFin.isBefore(dateDebut)) {
+            throw new IllegalArgumentException("La date de fin ne peut pas être antérieure à la date de début");
+        }
+        return vehiculeRepository.findVehiculesDisponibles(ville, categorie, dateDebut, dateFin).stream()
+                .map(vehiculeMapper::toResponse)
+                .toList();
     }
 
     private Set<Equipement> findEquipements(Set<Long> idEquipements) {

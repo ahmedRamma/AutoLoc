@@ -17,6 +17,7 @@ import tn.esprit.autoloc.web.mapper.ContratMapper;
 import tn.esprit.autoloc.web.mapper.PaiementMapper;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -121,6 +122,31 @@ public class ContratServiceImpl implements IContratService {
         }
         contrat.setReservation(reservation);
         return contratMapper.toResponse(contratRepository.save(contrat));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ContratDTO> findContratsClient(String nom, String prenom) {
+        return contratRepository.findByReservationClientNomAndReservationClientPrenom(nom, prenom).stream()
+                .map(contratMapper::toResponse)
+                .toList();
+    }
+
+    /**
+     * L'échéance est une date (date de fin de la réservation) : on retient les contrats dont l'échéance
+     * tombe entre aujourd'hui et le jour atteint dans {@code heures} heures.
+     */
+    @Override
+    @Transactional(readOnly = true)
+    public List<ContratDTO> findContratsArrivantAEcheance(long heures) {
+        if (heures <= 0) {
+            throw new IllegalArgumentException("Le nombre d'heures doit être strictement positif");
+        }
+        LocalDateTime maintenant = LocalDateTime.now();
+        return contratRepository.findContratsArrivantAEcheance(maintenant.toLocalDate(),
+                        maintenant.plusHours(heures).toLocalDate()).stream()
+                .map(contratMapper::toResponse)
+                .toList();
     }
 
     private Contrat findOrThrow(Long id) {

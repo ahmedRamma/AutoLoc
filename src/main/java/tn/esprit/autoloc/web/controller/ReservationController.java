@@ -7,6 +7,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -23,6 +24,7 @@ import tn.esprit.autoloc.web.dto.ReservationRequest;
 import tn.esprit.autoloc.web.dto.ReservationResponseDTO;
 import tn.esprit.autoloc.web.dto.ReservationWithContratRequestDTO;
 
+import java.time.LocalDate;
 import java.util.List;
 
 @Tag(name = "Réservations", description = "Gestion des reservations")
@@ -113,5 +115,24 @@ public class ReservationController {
     public ReservationResponseDTO creerReservationEtContratAssocie(
             @Valid @RequestBody ReservationWithContratRequestDTO requestDTO) {
         return reservationService.creerReservationEtContratAssocie(requestDTO);
+    }
+
+    @Operation(summary = "Réservations d'un client pour un véhicule",
+            description = "Requête keyword : findByClientIdClientAndVehiculeIdVehiculeAndDateFinBetweenOrderByDateFinDesc. "
+                    + "Réservations dont la date de fin est entre dateMin et dateMax (incluses), "
+                    + "de la date de fin la plus récente à la plus ancienne (format AAAA-MM-JJ).")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Réservations trouvées (liste vide si aucune)"),
+            @ApiResponse(responseCode = "400", description = "Date manquante, invalide, ou dateMax antérieure à dateMin")
+    })
+    @GetMapping("/client/{idClient}/vehicule/{idVehicule}")
+    public List<ReservationResponseDTO> findReservationsClientVehicule(
+            @Parameter(description = "Identifiant du client") @PathVariable Long idClient,
+            @Parameter(description = "Identifiant du véhicule") @PathVariable Long idVehicule,
+            @Parameter(description = "Date de fin minimale") @RequestParam
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateMin,
+            @Parameter(description = "Date de fin maximale") @RequestParam
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateMax) {
+        return reservationService.findReservationsClientVehicule(idClient, idVehicule, dateMin, dateMax);
     }
 }

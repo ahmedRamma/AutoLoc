@@ -1,0 +1,1004 @@
+{
+  "info": {
+    "name": "AutoLoc - Requêtes keyword et JPQL",
+    "description": "Requêtes dérivées (keyword) et @Query JPQL. Lancer avec « Run collection » : les données de test sont créées par les requêtes 01 à 19, valeurs uniques tirées au hasard à chaque run.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "00 - Initialisation",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/agences"
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const s = Math.random().toString(36).substring(2, 8).toUpperCase();",
+              "const an = 2200 + Math.floor(Math.random() * 800);",
+              "const fmt = d => d.getFullYear() + \"-\" + String(d.getMonth() + 1).padStart(2, \"0\") + \"-\" + String(d.getDate()).padStart(2, \"0\");",
+              "const plus = n => { const d = new Date(); d.setDate(d.getDate() + n); return fmt(d); };",
+              "const set = (k, val) => pm.collectionVariables.set(k, val);",
+              "set(\"sq\", s); set(\"an\", an);",
+              "set(\"j0\", plus(0)); set(\"jp1\", plus(1)); set(\"jp5\", plus(5));",
+              "set(\"gros\", 90000000 + Math.floor(Math.random() * 9000000));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "01 - Créer agence A",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/agences",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nom\": \"Agence A {{sq}}\",\n  \"ville\": \"Ville{{sq}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Statut 201\", () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set(\"agenceAId\", pm.response.json().idAgence);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 - Créer agence B",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/agences",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nom\": \"Agence B {{sq}}\",\n  \"ville\": \"Autre{{sq}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Statut 201\", () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set(\"agenceBId\", pm.response.json().idAgence);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 - Créer client 1",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/clients",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nom\": \"Kefi{{sq}}\",\n  \"prenom\": \"Amine\",\n  \"email\": \"q1{{sq}}@test.tn\",\n  \"numPermis\": \"Q1{{sq}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Statut 201\", () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set(\"client1Id\", pm.response.json().idClient);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 - Créer client 2",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/clients",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nom\": \"Gharbi{{sq}}\",\n  \"prenom\": \"Sarra\",\n  \"email\": \"q2{{sq}}@test.tn\",\n  \"numPermis\": \"Q2{{sq}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Statut 201\", () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set(\"client2Id\", pm.response.json().idClient);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 - Créer véhicule V1 (SUV, DISPONIBLE)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/vehicules",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"immatriculation\": \"Q{{sq}}V1\",\n  \"marque\": \"Peugeot\",\n  \"modele\": \"3008\",\n  \"categorie\": \"SUV\",\n  \"tarifJournalier\": 90,\n  \"statut\": \"DISPONIBLE\",\n  \"idAgence\": {{agenceAId}}\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Statut 201\", () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set(\"v1Id\", pm.response.json().idVehicule);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 - Créer véhicule V2 (SUV, MAINTENANCE)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/vehicules",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"immatriculation\": \"Q{{sq}}V2\",\n  \"marque\": \"Peugeot\",\n  \"modele\": \"3008\",\n  \"categorie\": \"SUV\",\n  \"tarifJournalier\": 50,\n  \"statut\": \"MAINTENANCE\",\n  \"idAgence\": {{agenceAId}}\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Statut 201\", () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set(\"v2Id\", pm.response.json().idVehicule);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 - Créer véhicule V3 (SUV, LOUE)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/vehicules",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"immatriculation\": \"Q{{sq}}V3\",\n  \"marque\": \"Peugeot\",\n  \"modele\": \"3008\",\n  \"categorie\": \"SUV\",\n  \"tarifJournalier\": 70,\n  \"statut\": \"LOUE\",\n  \"idAgence\": {{agenceAId}}\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Statut 201\", () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set(\"v3Id\", pm.response.json().idVehicule);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 - Créer véhicule V4 (BERLINE, DISPONIBLE)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/vehicules",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"immatriculation\": \"Q{{sq}}V4\",\n  \"marque\": \"Peugeot\",\n  \"modele\": \"3008\",\n  \"categorie\": \"BERLINE\",\n  \"tarifJournalier\": 60,\n  \"statut\": \"DISPONIBLE\",\n  \"idAgence\": {{agenceAId}}\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Statut 201\", () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set(\"v4Id\", pm.response.json().idVehicule);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "09 - Créer véhicule V5 (SUV, DISPONIBLE)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/vehicules",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"immatriculation\": \"Q{{sq}}V5\",\n  \"marque\": \"Peugeot\",\n  \"modele\": \"3008\",\n  \"categorie\": \"SUV\",\n  \"tarifJournalier\": 80,\n  \"statut\": \"DISPONIBLE\",\n  \"idAgence\": {{agenceBId}}\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Statut 201\", () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set(\"v5Id\", pm.response.json().idVehicule);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10 - Créer réservation R1 (client 1, V1, fin le 15/01)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/reservations",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"dateDebut\": \"{{an}}-01-10\",\n  \"dateFin\": \"{{an}}-01-15\",\n  \"statut\": \"CONFIRMEE\",\n  \"idClient\": {{client1Id}},\n  \"idVehicule\": {{v1Id}}\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Statut 201\", () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set(\"r1Id\", pm.response.json().idReservation);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11 - Créer réservation R2 (client 1, V1, fin le 05/02)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/reservations",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"dateDebut\": \"{{an}}-02-01\",\n  \"dateFin\": \"{{an}}-02-05\",\n  \"statut\": \"CONFIRMEE\",\n  \"idClient\": {{client1Id}},\n  \"idVehicule\": {{v1Id}}\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Statut 201\", () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set(\"r2Id\", pm.response.json().idReservation);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "12 - Créer réservation R3 (client 1, V1, fin le 10/03)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/reservations",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"dateDebut\": \"{{an}}-03-01\",\n  \"dateFin\": \"{{an}}-03-10\",\n  \"statut\": \"EN_ATTENTE\",\n  \"idClient\": {{client1Id}},\n  \"idVehicule\": {{v1Id}}\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Statut 201\", () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set(\"r3Id\", pm.response.json().idReservation);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "13 - Créer réservation R4 (client 2, V3, annulée)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/reservations",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"dateDebut\": \"{{an}}-01-12\",\n  \"dateFin\": \"{{an}}-01-14\",\n  \"statut\": \"ANNULEE\",\n  \"idClient\": {{client2Id}},\n  \"idVehicule\": {{v3Id}}\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Statut 201\", () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set(\"r4Id\", pm.response.json().idReservation);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "14 - Créer réservation R5 (client 2, V5, fin demain)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/reservations",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"dateDebut\": \"{{j0}}\",\n  \"dateFin\": \"{{jp1}}\",\n  \"statut\": \"CONFIRMEE\",\n  \"idClient\": {{client2Id}},\n  \"idVehicule\": {{v5Id}}\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Statut 201\", () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set(\"r5Id\", pm.response.json().idReservation);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "15 - Créer réservation R6 (client 2, V5, fin dans 5 jours)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/reservations",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"dateDebut\": \"{{j0}}\",\n  \"dateFin\": \"{{jp5}}\",\n  \"statut\": \"EN_ATTENTE\",\n  \"idClient\": {{client2Id}},\n  \"idVehicule\": {{v5Id}}\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Statut 201\", () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set(\"r6Id\", pm.response.json().idReservation);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "16 - Créer contrat C1 sur R1 (300)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/contrats",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"dateSignature\": \"{{j0}}\",\n  \"montantTotal\": 300,\n  \"valide\": true,\n  \"idReservation\": {{r1Id}}\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Statut 201\", () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set(\"c1Id\", pm.response.json().idContrat);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "17 - Créer contrat C2 sur R2 (800)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/contrats",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"dateSignature\": \"{{j0}}\",\n  \"montantTotal\": 800,\n  \"valide\": true,\n  \"idReservation\": {{r2Id}}\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Statut 201\", () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set(\"c2Id\", pm.response.json().idContrat);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "18 - Créer contrat C5 sur R5 (gros montant)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/contrats",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"dateSignature\": \"{{j0}}\",\n  \"montantTotal\": {{gros}},\n  \"valide\": true,\n  \"idReservation\": {{r5Id}}\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Statut 201\", () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set(\"c5Id\", pm.response.json().idContrat);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "19 - Créer contrat C6 sur R6 (1000)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/contrats",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"dateSignature\": \"{{j0}}\",\n  \"montantTotal\": 1000,\n  \"valide\": true,\n  \"idReservation\": {{r6Id}}\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Statut 201\", () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set(\"c6Id\", pm.response.json().idContrat);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "20 - Keyword - Contrats du client 1 (nom, prénom)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/contrats/client?nom=Kefi{{sq}}&prenom=Amine"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+              "const ids = pm.response.json().map(c => c.idContrat);",
+              "pm.test(\"Les 2 contrats du client 1\", () => pm.expect(ids).to.have.members([pm.collectionVariables.get(\"c1Id\"), pm.collectionVariables.get(\"c2Id\")].map(Number)));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "21 - Keyword - Contrats d'un client inconnu",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/contrats/client?nom=Inconnu{{sq}}&prenom=Amine"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Liste vide\", () => pm.expect(pm.response.json()).to.be.an(\"array\").that.is.empty);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "22 - Keyword - Réservations client 1 / V1, fin entre deux dates (décroissant)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/reservations/client/{{client1Id}}/vehicule/{{v1Id}}?dateMin={{an}}-01-01&dateMax={{an}}-02-28"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+              "const ids = pm.response.json().map(r => r.idReservation);",
+              "pm.test(\"R2 puis R1 (R3 hors intervalle)\", () => pm.expect(ids).to.eql([pm.collectionVariables.get(\"r2Id\"), pm.collectionVariables.get(\"r1Id\")].map(Number)));",
+              "const fins = pm.response.json().map(r => r.dateFin);",
+              "pm.test(\"Tri par date de fin décroissante\", () => pm.expect(fins).to.eql([...fins].sort().reverse()));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "23 - Keyword - Réservations : dateMax avant dateMin",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/reservations/client/{{client1Id}}/vehicule/{{v1Id}}?dateMin={{an}}-03-01&dateMax={{an}}-01-01"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Statut 400\", () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "24 - Keyword - Agences avec un contrat > gros montant - 1",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/agences/contrats-superieurs?montant={{grosMoins1}}"
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set(\"grosMoins1\", Number(pm.collectionVariables.get(\"gros\")) - 1);"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+              "const ids = pm.response.json().map(a => a.idAgence);",
+              "pm.test(\"Agence B présente\", () => pm.expect(ids).to.include(Number(pm.collectionVariables.get(\"agenceBId\"))));",
+              "pm.test(\"Agence A absente (contrats de 300 et 800)\", () => pm.expect(ids).to.not.include(Number(pm.collectionVariables.get(\"agenceAId\"))));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "25 - Keyword - Agences avec un contrat > 500",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/agences/contrats-superieurs?montant=500"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+              "const ids = pm.response.json().map(a => a.idAgence);",
+              "pm.test(\"Agences A et B présentes\", () => pm.expect(ids).to.include.members([pm.collectionVariables.get(\"agenceAId\"), pm.collectionVariables.get(\"agenceBId\")].map(Number)));",
+              "pm.test(\"Pas de doublon (Distinct)\", () => pm.expect(new Set(ids).size).to.eql(ids.length));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "26 - JPQL - Véhicules disponibles Ville / SUV du 12 au 20/01",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/vehicules/disponibles?ville=Ville{{sq}}&categorie=SUV&dateDebut={{an}}-01-12&dateFin={{an}}-01-20"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+              "const ids = pm.response.json().map(v => v.idVehicule);",
+              "pm.test(\"Seul V3 : V1 réservé (chevauchement R1), V2 en maintenance, V4 berline, V5 autre ville ; R4 annulée ne bloque pas V3\", () => pm.expect(ids).to.eql([Number(pm.collectionVariables.get(\"v3Id\"))]));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "27 - JPQL - Véhicules disponibles Ville / SUV du 16 au 31/01",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/vehicules/disponibles?ville=Ville{{sq}}&categorie=SUV&dateDebut={{an}}-01-16&dateFin={{an}}-01-31"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+              "const ids = pm.response.json().map(v => v.idVehicule);",
+              "pm.test(\"V3 puis V1 (tri par tarif) : R1 se termine le 15/01\", () => pm.expect(ids).to.eql([pm.collectionVariables.get(\"v3Id\"), pm.collectionVariables.get(\"v1Id\")].map(Number)));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "28 - JPQL - Véhicules disponibles : catégorie inconnue",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/vehicules/disponibles?ville=Ville{{sq}}&categorie=AVION&dateDebut={{an}}-01-16&dateFin={{an}}-01-31"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Statut 400\", () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "29 - JPQL - Chiffre d'affaires par agence",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/agences/chiffre-affaires"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+              "const liste = pm.response.json();",
+              "const ca = id => Number(liste.find(a => a.idAgence === Number(pm.collectionVariables.get(id))).chiffreAffaires);",
+              "pm.test(\"Agence A : 300 + 800 = 1100\", () => pm.expect(ca(\"agenceAId\")).to.eql(1100));",
+              "pm.test(\"Agence B : gros montant + 1000\", () => pm.expect(ca(\"agenceBId\")).to.eql(Number(pm.collectionVariables.get(\"gros\")) + 1000));",
+              "const montants = liste.map(a => Number(a.chiffreAffaires));",
+              "pm.test(\"Tri décroissant\", () => pm.expect(montants).to.eql([...montants].sort((x, y) => y - x)));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "30 - JPQL - Contrats arrivant à échéance sous 48 heures",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/contrats/echeance?heures=48"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+              "const ids = pm.response.json().map(c => c.idContrat);",
+              "pm.test(\"C5 (fin demain) présent\", () => pm.expect(ids).to.include(Number(pm.collectionVariables.get(\"c5Id\"))));",
+              "pm.test(\"C6 (fin dans 5 jours) absent\", () => pm.expect(ids).to.not.include(Number(pm.collectionVariables.get(\"c6Id\"))));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "31 - JPQL - Contrats arrivant à échéance sous 168 heures",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/contrats/echeance?heures=168"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+              "const ids = pm.response.json().map(c => c.idContrat);",
+              "pm.test(\"C5 et C6 présents\", () => pm.expect(ids).to.include.members([pm.collectionVariables.get(\"c5Id\"), pm.collectionVariables.get(\"c6Id\")].map(Number)));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "32 - JPQL - Échéance : nombre d'heures nul",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/contrats/echeance?heures=0"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Statut 400\", () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "33 - JPQL - Top 5 des clients par nombre de réservations",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/clients/top-reservations"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+              "const liste = pm.response.json();",
+              "pm.test(\"Au plus 5 clients\", () => pm.expect(liste.length).to.be.within(1, 5));",
+              "pm.test(\"Champs du DTO\", () => pm.expect(liste[0]).to.have.all.keys(\"idClient\", \"nom\", \"prenom\", \"nombreReservations\"));",
+              "const nb = liste.map(c => c.nombreReservations);",
+              "pm.test(\"Tri par nombre de réservations décroissant\", () => pm.expect(nb).to.eql([...nb].sort((x, y) => y - x)));"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8081"
+    }
+  ]
+}

@@ -7,6 +7,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -18,11 +19,13 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import tn.esprit.autoloc.domain.CategorieVehicule;
 import tn.esprit.autoloc.service.IVehiculeService;
 import tn.esprit.autoloc.web.dto.VehiculeDuplicationRequest;
 import tn.esprit.autoloc.web.dto.VehiculeRequest;
 import tn.esprit.autoloc.web.dto.VehiculeDTO;
 
+import java.time.LocalDate;
 import java.util.List;
 
 @Tag(name = "Véhicules", description = "Gestion des vehicules")
@@ -128,5 +131,24 @@ public class VehiculeController {
             @Parameter(description = "Description de la maintenance") @RequestParam String description,
             @Parameter(description = "Immatriculation du véhicule") @RequestParam String immatriculation) {
         return vehiculeService.affecterMaintenanceAvehicule(description, immatriculation);
+    }
+
+    @Operation(summary = "Véhicules disponibles pour une ville, une catégorie et une période",
+            description = "Requête JPQL : véhicules des agences de la ville, de la catégorie demandée, hors maintenance, "
+                    + "sans réservation non annulée qui chevauche la période (format AAAA-MM-JJ).")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Véhicules disponibles (liste vide si aucun)"),
+            @ApiResponse(responseCode = "400", description = "Paramètre manquant, catégorie inconnue, date invalide, "
+                    + "ou date de fin antérieure à la date de début")
+    })
+    @GetMapping("/disponibles")
+    public List<VehiculeDTO> findVehiculesDisponibles(
+            @Parameter(description = "Ville de l'agence", example = "Tunis") @RequestParam String ville,
+            @Parameter(description = "Catégorie du véhicule") @RequestParam CategorieVehicule categorie,
+            @Parameter(description = "Début de la période") @RequestParam
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateDebut,
+            @Parameter(description = "Fin de la période") @RequestParam
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateFin) {
+        return vehiculeService.findVehiculesDisponibles(ville, categorie, dateDebut, dateFin);
     }
 }

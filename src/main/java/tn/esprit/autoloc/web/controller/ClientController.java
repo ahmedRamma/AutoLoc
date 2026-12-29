@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import tn.esprit.autoloc.service.IClientService;
 import tn.esprit.autoloc.web.dto.ClientRequest;
+import tn.esprit.autoloc.web.dto.ClientReservationsDTO;
 import tn.esprit.autoloc.web.dto.ClientResponse;
 
 import java.util.List;
@@ -84,5 +85,13 @@ public class ClientController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteById(@Parameter(description = "Identifiant du client") @PathVariable Long id) {
         clientService.deleteById(id);
+    }
+
+    @Operation(summary = "Top 5 des clients par nombre de réservations",
+            description = "Requête JPQL : clients classés par nombre de réservations décroissant, limités à 5.")
+    @ApiResponse(responseCode = "200", description = "Au plus 5 clients avec leur nombre de réservations")
+    @GetMapping("/top-reservations")
+    public List<ClientReservationsDTO> findTop5ClientsParReservations() {
+        return clientService.findTop5ClientsParReservations();
     }
 }

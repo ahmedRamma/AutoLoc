@@ -25,4 +25,8 @@ public interface IContratService {
     ContratDTO removePaiement(Long idContrat, Long idPaiement);
 
     ContratDTO affecterContratAReservation(LocalDate dateSignature, LocalDate dateDebut, LocalDate dateFin);
+
+    List<ContratDTO> findContratsClient(String nom, String prenom);
+
+    List<ContratDTO> findContratsArrivantAEcheance(long heures);
 }
